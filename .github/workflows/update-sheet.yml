@@ -12,6 +12,9 @@ on:
 jobs:
   update-sheet:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
 
     steps:
       - name: Check out repo
@@ -31,3 +34,12 @@ jobs:
           GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
         run: |
           python waxstat_update.py
+
+      # Scheduled workflows are auto-disabled after 60 days without repo
+      # activity. This job never commits, so re-enable itself each run to
+      # reset that timer.
+      - name: Keep schedule alive
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT repos/${{ github.repository }}/actions/workflows/update-sheet.yml/enable
